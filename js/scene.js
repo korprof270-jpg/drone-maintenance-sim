@@ -1102,7 +1102,7 @@ const BIND_MSG = { held: "바인드 버튼을 누르고 있습니다. 이 상태
       });
       const real = (h) => h.object.material !== HIT || !!h.object.userData.tip; // 실제 모양 또는 선 끝
       // 작은 부품의 넉넉한 클릭 상자: 상자 안쪽에서 처음 만나는 실제 물체를 고르고, 없으면 그 부품
-      const resolveBox = (k, pid) => { for (let n = k + 1; n < hits.length; n++) { const h2 = hits[n]; if (!real(h2)) continue; if (h2.object.userData.tip) return { tip: h2.object.userData.tip, point: h2.point }; return { part: partOf(h2.object) || pid, point: h2.point }; } return { part: pid, point: hits[k].point }; };
+      const resolveBox = (k, pid) => { for (let n = k + 1; n < hits.length; n++) { const h2 = hits[n]; if (!sc.pick && h2.object.userData.bind) return { bind: true, part: h2.object.userData.bind, point: h2.point }; if (!real(h2)) continue; if (h2.object.userData.tip) return { tip: h2.object.userData.tip, point: h2.point }; return { part: partOf(h2.object) || pid, point: h2.point }; } return { part: pid, point: hits[k].point }; };
       if (!sc.pick) {
         for (let k = 0; k < hits.length; k++) {
           const h = hits[k], o = h.object, ud = o.userData;
@@ -1402,6 +1402,7 @@ const BIND_MSG = { held: "바인드 버튼을 누르고 있습니다. 이 상태
     { const led = SIM.rxLed(), t = performance.now(), on = led === "green" || led === "red" || (led === "fast" && t % 200 < 100);
       const col = led === "green" ? 0x33ff66 : led === "off" ? 0x222222 : on ? 0xff3322 : 0x330000;
       objs.rx.led.material.color.setHex(col); objs.rx.ledGlow.material.color.setHex(led === "green" ? 0x33ff66 : 0xff3322); objs.rx.ledGlow.visible = on;
+      if (objs.rx.bindBtn) { const bm = objs.rx.bindBtn.material, lk = SIM.rxLed() === "green"; bm.color.setHex(lk ? 0x2fbf5a : 0xd8382e); if (bm.emissive) { bm.emissive.setHex(lk ? 0x1f9a44 : 0x000000); bm.emissiveIntensity = lk ? 0.9 : 0; } } // 바인딩되어 연결되면 바인드 버튼이 초록색
       if (objs.rx.bindBtn) objs.rx.bindBtn.position.y += ((performance.now() < (sc.bindPressUntil || 0) ? 0.0105 : 0.0118) - objs.rx.bindBtn.position.y) * 0.5; }
     const tm = sc.topPlate.material, want = sc.env === "bench" && (sc.xray || sc.pick) ? 0.22 : 1;
     tm.opacity += (want - tm.opacity) * k; tm.depthWrite = tm.opacity > 0.9;

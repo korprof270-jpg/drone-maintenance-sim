@@ -385,13 +385,13 @@
   SIM.bindRx = () => {
     if (!SIM.has("rx")) return "수신기가 장착되지 않았습니다.";
     if (!SIM.rxPowered()) { SIM.state.bindHeld = !SIM.state.bindHeld; return SIM.state.bindHeld ? "held" : "released"; } // 전원 없이 누르고 있다가 전원을 넣는 방식
-    SIM.binding = Date.now(); SIM.bindUntil = Date.now() + 10000; // 수신기 바인드 대기 (LED 빠르게 깜빡임)
+    SIM.binding = Date.now(); SIM.bindUntil = Date.now() + 120000; SIM.emit(); // 수신기 바인드 대기 (LED 빠르게 깜빡임, 전원을 끊거나 2분이 지나면 해제)
     return "";
   };
   // 매 프레임: 바인드 대기 중 조종기가 맞는 방식으로 바인드하면 연결, 전원을 넣는 순간 버튼을 누르고 있었으면 바인드 대기, 전원이 끊기면 FC 재부팅
   SIM.bindPoll = () => {
     const now = Date.now(), powered = SIM.rxPowered(), fc = SIM.power().fcBatt;
-    if (powered && !SIM._rxWas && SIM.state.bindHeld) { SIM.state.bindHeld = false; SIM.binding = now; SIM.bindUntil = now + 10000; }
+    if (powered && !SIM._rxWas && SIM.state.bindHeld) { SIM.state.bindHeld = false; SIM.binding = now; SIM.bindUntil = now + 120000; SIM.emit(); }
     if (SIM._fcWas && !fc && SIM.state.needReboot) { SIM.state.needReboot = false; }
     const pdbNow = SIM.power().pdb; if (pdbNow && !SIM._pdbWas) { if (SIM.sfx) SIM.sfx("powerup"); SIM._pdbOnAt = now; } SIM._pdbWas = pdbNow; // 전원이 들어오면 ESC 시작음
     // PMU 없이 배터리 전원이 FC에 직접 들어가면: 15초 뒤부터 간헐적 불꽃, 40초에 FC 소손(불꽃·연기, 작동 불가) → 실패
