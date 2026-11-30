@@ -293,7 +293,10 @@
       for (const z of [-0.0688, 0.0688]) g.add(roundBox(0.047, 0.035, 0.002, M.dark, 0, 0.017, z, 0.006));
       for (const z of [-0.056, 0.056]) g.add(roundBox(0.049, 0.0362, 0.01, mat(0x161616, { roughness: 0.9 }), 0, 0.017, z, 0.007)); // 벨크로 스트랩
       { const bc = new T.CatmullRomCurve3([new T.Vector3(-0.012, 0.03, 0.068), new T.Vector3(-0.015, 0.036, 0.078), new T.Vector3(-0.016, 0.036, 0.09)]); for (let k = 0; k < 4; k++) g.add(new T.Mesh(new T.TubeGeometry(bc.clone ? new T.CatmullRomCurve3(bc.points.map((pt) => pt.clone().add(new T.Vector3(k * 0.0012 - 0.0018, 0, 0)))) : bc, 10, 0.0005, 5), k ? mat(0x111111) : LEAD.r)); g.add(roundBox(0.008, 0.0035, 0.004, M.housing, -0.016, 0.036, 0.092, 0.0006)); }
-      lead(o, "xt", [0.012, 0.026, 0.068], [0.012, 0.042, 0.084], LEAD.r, 0.0024, true);
+      // 전원선: 배터리 뒤쪽에서 위로 올라와 프레임 뒤로 나오는 긴 선 (장착해도 XT60 커넥터가 보이게)
+      lead(o, "xt", [0.012, 0.026, 0.068], [0.012, 0.066, 0.104], LEAD.r, 0.0024, true);
+      g.add(roundBox(0.0095, 0.0068, 0.012, M.yellow, 0.0115, 0.066, 0.106, 0.0012)); // XT60M 커넥터 (노란색)
+      { const kc = new T.CatmullRomCurve3([new T.Vector3(0.006, 0.026, 0.068), new T.Vector3(0.0075, 0.05, 0.088), new T.Vector3(0.0085, 0.066, 0.1)]); g.add(new T.Mesh(new T.TubeGeometry(kc, 10, 0.0024, 6), LEAD.k)); }
     } else if (part.type === "gps") {
       // 접이식 마스트(카본 튜브 + 알루미늄 받침·접이 관절) + 돔형 GPS 퍽 + 상태 LED 링
       const mastM = new T.MeshPhysicalMaterial({ color: 0xffffff, map: (() => { const t = carbonTex.clone(); t.repeat.set(1, 6); t.needsUpdate = true; return t; })(), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1 });
@@ -969,10 +972,17 @@ const BIND_MSG = { held: "바인드 버튼을 누르고 있습니다. 이 상태
     sc.camGoal = { target: c, dist: 0.75 * KS, phi: 0.42, theta: Math.PI }; sc.fcZoom = true; // 앞쪽 위에서 내려다보아 뒤쪽 GPS에 가리지 않게
   }
   function restoreCam() { if (sc.camPrev) { sc.camGoal = sc.camPrev; sc.camPrev = null; } sc.fcZoom = false; }
-  sc.cancelPick = () => { if (sc.fcZoom) restoreCam(); sc.pick = null; sc.wireDrag = false; sc._lastWire = null; if (livePlug) livePlug.visible = false; if (liveWire) { liveWire.geometry.dispose(); drone.remove(liveWire); liveWire = null; } if (sc.onHover) sc.onHover(""); };
+  sc.cancelPick = () => { if (sc.fcZoom) restoreCam(); if (sc.pickCam) { sc.pickCam = false; restoreCam(); } sc.pick = null; sc.wireDrag = false; sc._lastWire = null; if (livePlug) livePlug.visible = false; if (liveWire) { liveWire.geometry.dispose(); drone.remove(liveWire); liveWire = null; } if (sc.onHover) sc.onHover(""); };
   function startPick(tip) {
     disconnect(tip);
     sc.pick = tip;
+    // 전원선(배터리·PMU 출력·ESC 전원)을 집으면: 상판이 비치고, 카메라가 뒤쪽 아래에서 하판(PDB)을 보도록 돈다
+    if (pdbCable(tip) && SIM.state.install.frameBot && SIM.state.install[tip.part] && !sc.anim) {
+      if (!sc.camPrev) sc.camPrev = { target: orbit.target.clone(), dist: orbit.dist, phi: orbit.phi, theta: orbit.theta };
+      const pdbC = objs.frameBot.group.localToWorld(new T.Vector3(0, 0.004, tip.key === "pwr" ? 0 : 0.06));
+      sc.camGoal = { target: pdbC, dist: 1.05 * KS, phi: 1.02, theta: tip.key === "pwr" ? orbit.theta : 0.35 };
+      sc.pickCam = true;
+    }
     SIM.select(null);
     SIM.emit();
   }
@@ -1059,7 +1069,7 @@ const BIND_MSG = { held: "바인드 버튼을 누르고 있습니다. 이 상태
     const from = sc._lastWire ? sc._lastWire.clone() : o.group.localToWorld(o.tips[tip.key].clone());
     if (!sc.camPrev) sc.camPrev = { target: orbit.target.clone(), dist: orbit.dist, phi: orbit.phi, theta: orbit.theta };
     sc.camGoal = { target: to.clone(), dist: Math.min(orbit.dist, 0.9 * KS), phi: Math.min(orbit.phi, 0.7), theta: orbit.theta };
-    sc.detailCam = true; sc.anim = { t: 0, dur: 0.85, from, to, done }; sc._keep = true; sc.wireDrag = false;
+    sc.pickCam = false; sc.detailCam = true; sc.anim = { t: 0, dur: 0.85, from, to, done }; sc._keep = true; sc.wireDrag = false;
     snapRing.visible = true; snapRing.position.copy(to);
     if (sc.onHover) sc.onHover("");
   }
